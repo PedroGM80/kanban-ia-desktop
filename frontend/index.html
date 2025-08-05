@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban IA Desktop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .priority-high { border-left: 4px solid #ef4444; }
+        .priority-medium { border-left: 4px solid #f59e0b; }
+        .priority-low { border-left: 4px solid #10b981; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-brain text-2xl"></i>
+                    <h1 class="text-2xl font-bold">Kanban IA Desktop</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div id="stats" class="hidden md:flex space-x-6 text-sm">
+                        <div class="text-center">
+                            <div id="totalTasks" class="font-bold text-lg">0</div>
+                            <div class="opacity-80">Total</div>
+                        </div>
+                        <div class="text-center">
+                            <div id="completedTasks" class="font-bold text-lg">0</div>
+                            <div class="opacity-80">Completadas</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-6 py-8">
+        <!-- Nueva Tarea -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8 card-hover">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-plus-circle text-blue-600 mr-3"></i>
+                <h2 class="text-xl font-semibold text-gray-800">Nueva Tarea</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="md:col-span-2">
+                    <input id="taskTitle" type="text" placeholder="Título de la tarea" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                <div>
+                    <input id="taskDesc" type="text" placeholder="Descripción" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                <div>
+                    <select id="taskPriority" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                        <option value="low">Prioridad Baja</option>
+                        <option value="medium" selected>Prioridad Media</option>
+                        <option value="high">Prioridad Alta</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-4">
+                <button onclick="createTask()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center">
+                    <i class="fas fa-plus mr-2"></i>
+                    Crear Tarea
+                </button>
+            </div>
+        </div>
+
+        <!-- Tablero Kanban -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- To Do -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div class="p-4 border-b border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-3 h-3 bg-gray-400 rounded-full mr-3"></div>
+                            <h3 class="font-semibold text-gray-700">Por Hacer</h3>
+                        </div>
+                        <span id="todoCount" class="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-sm font-medium">0</span>
+                    </div>
+                </div>
+                <div id="todoTasks" class="p-4 space-y-3 min-h-[400px]"></div>
+            </div>
+
+            <!-- Doing -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div class="p-4 border-b border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-3 h-3 bg-yellow-400 rounded-full mr-3"></div>
+                            <h3 class="font-semibold text-gray-700">En Progreso</h3>
+                        </div>
+                        <span id="doingCount" class="bg-yellow-100 text-yellow-600 px-2 py-1 rounded-full text-sm font-medium">0</span>
+                    </div>
+                </div>
+                <div id="doingTasks" class="p-4 space-y-3 min-h-[400px]"></div>
+            </div>
+
+            <!-- Done -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div class="p-4 border-b border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-3 h-3 bg-green-400 rounded-full mr-3"></div>
+                            <h3 class="font-semibold text-gray-700">Completadas</h3>
+                        </div>
+                        <span id="doneCount" class="bg-green-100 text-green-600 px-2 py-1 rounded-full text-sm font-medium">0</span>
+                    </div>
+                </div>
+                <div id="doneTasks" class="p-4 space-y-3 min-h-[400px]"></div>
+            </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="flex justify-center space-x-4">
+            <button onclick="generateRetro()" class="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center shadow-sm">
+                <i class="fas fa-chart-line mr-2"></i>
+                Generar Retrospectiva
+            </button>
+            <button onclick="showRetroHistory()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center shadow-sm">
+                <i class="fas fa-history mr-2"></i>
+                Ver Historial
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Historial -->
+    <div id="retroModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden">
+            <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                <div class="flex items-center">
+                    <i class="fas fa-history text-indigo-600 mr-3 text-xl"></i>
+                    <h2 class="text-2xl font-bold text-gray-800">Historial de Retrospectivas</h2>
+                </div>
+                <button onclick="closeRetroModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="retroList" class="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+                <!-- Retrospectivas se cargan aquí -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificaciones -->
+    <div id="notifications" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        let tasks = [];
+
+        // Notificaciones
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notifications');
+            const notification = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500 text-white',
+                error: 'bg-red-500 text-white',
+                warning: 'bg-yellow-500 text-white',
+                info: 'bg-blue-500 text-white'
+            };
+            
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle'
+            };
+            
+            notification.className = `${colors[type]} px-4 py-3 rounded-lg shadow-lg flex items-center space-x-2 transform translate-x-full transition-transform duration-300`;
+            notification.innerHTML = `
+                <i class="fas ${icons[type]}"></i>
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="ml-2 hover:opacity-75">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            container.appendChild(notification);
+            
+            // Animar entrada
+            setTimeout(() => notification.classList.remove('translate-x-full'), 100);
+            
+            // Auto-remove
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => notification.remove(), 300);
+            }, 5000);
+        }
+
+        // Cargar tareas
+        async function loadTasks() {
+            try {
+                const response = await fetch(`${API_BASE}/api/tasks`);
+                tasks = await response.json();
+                
+                // Limpiar columnas
+                document.getElementById('todoTasks').innerHTML = '';
+                document.getElementById('doingTasks').innerHTML = '';
+                document.getElementById('doneTasks').innerHTML = '';
+                
+                // Renderizar tareas
+                tasks.forEach(task => {
+                    const taskElement = createTaskElement(task);
+                    const container = document.getElementById(task.status + 'Tasks');
+                    if (container) container.appendChild(taskElement);
+                });
+                
+                updateStats();
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+                showNotification('Error cargando tareas', 'error');
+            }
+        }
+
+        // Crear elemento de tarea
+        function createTaskElement(task) {
+            const div = document.createElement('div');
+            div.className = `bg-white rounded-lg shadow-sm border border-gray-200 p-4 card-hover priority-${task.priority} cursor-move`;
+            div.draggable = true;
+            div.dataset.taskId = task.id;
+            
+            const priorityColors = {
+                high: 'bg-red-100 text-red-700 border-red-200',
+                medium: 'bg-yellow-100 text-yellow-700 border-yellow-200', 
+                low: 'bg-green-100 text-green-700 border-green-200'
+            };
+            
+            const priorityIcons = {
+                high: 'fas fa-exclamation-circle text-red-500',
+                medium: 'fas fa-minus-circle text-yellow-500',
+                low: 'fas fa-arrow-down text-green-500'
+            };
+            
+            div.innerHTML = `
+                <div class="flex items-start justify-between mb-3">
+                    <h4 class="font-semibold text-gray-800 flex-1 mr-2">${task.title}</h4>
+                    <div class="flex items-center space-x-2">
+                        <i class="${priorityIcons[task.priority]}"></i>
+                        <div class="relative">
+                            <button onclick="toggleTaskMenu(${task.id})" class="text-gray-400 hover:text-gray-600 p-1">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                            <div id="menu-${task.id}" class="hidden absolute right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[120px]">
+                                ${getTaskMenuItems(task)}
+                                <button onclick="deleteTask(${task.id})" class="w-full text-left px-3 py-2 text-red-600 hover:bg-red-50 text-sm">
+                                    <i class="fas fa-trash mr-2"></i>Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                ${task.description ? `<p class="text-sm text-gray-600 mb-3">${task.description}</p>` : ''}
+                
+                <div class="flex items-center justify-between">
+                    <span class="px-2 py-1 rounded-full text-xs font-medium border ${priorityColors[task.priority]}">
+                        ${task.priority === 'high' ? 'Alta' : task.priority === 'medium' ? 'Media' : 'Baja'}
+                    </span>
+                    <span class="text-xs text-gray-500">
+                        ${task.created_at ? new Date(task.created_at).toLocaleDateString() : ''}
+                    </span>
+                </div>
+            `;
+            
+            // Eventos drag and drop
+            div.addEventListener('dragstart', handleDragStart);
+            div.addEventListener('dragend', handleDragEnd);
+            
+            return div;
+        }
+        
+        function getTaskMenuItems(task) {
+            const items = [];
+            
+            if (task.status === 'todo') {
+                items.push(`<button onclick="moveTask(${task.id}, 'doing')" class="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm"><i class="fas fa-play mr-2 text-yellow-500"></i>Iniciar</button>`);
+                items.push(`<button onclick="moveTask(${task.id}, 'done')" class="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm"><i class="fas fa-check mr-2 text-green-500"></i>Completar</button>`);
+            } else if (task.status === 'doing') {
+                items.push(`<button onclick="moveTask(${task.id}, 'todo')" class="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm"><i class="fas fa-undo mr-2 text-gray-500"></i>Volver</button>`);
+                items.push(`<button onclick="moveTask(${task.id}, 'done')" class="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm"><i class="fas fa-check mr-2 text-green-500"></i>Completar</button>`);
+            } else if (task.status === 'done') {
+                items.push(`<button onclick="moveTask(${task.id}, 'doing')" class="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm"><i class="fas fa-redo mr-2 text-yellow-500"></i>Reabrir</button>`);
+            }
+            
+            return items.join('');
+        }
+        
+        function toggleTaskMenu(taskId) {
+            const menu = document.getElementById(`menu-${taskId}`);
+            // Cerrar otros menus
+            document.querySelectorAll('[id^="menu-"]').forEach(m => {
+                if (m.id !== `menu-${taskId}`) m.classList.add('hidden');
+            });
+            menu.classList.toggle('hidden');
+        }
+        
+        // Cerrar menus al hacer click fuera
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('[id^="menu-"]') && !e.target.closest('button[onclick*="toggleTaskMenu"]')) {
+                document.querySelectorAll('[id^="menu-"]').forEach(m => m.classList.add('hidden'));
+            }
+        });
+
+        // Actualizar estadísticas
+        function updateStats() {
+            const stats = {
+                total: tasks.length,
+                todo: tasks.filter(t => t.status === 'todo').length,
+                doing: tasks.filter(t => t.status === 'doing').length,
+                done: tasks.filter(t => t.status === 'done').length
+            };
+            
+            document.getElementById('totalTasks').textContent = stats.total;
+            document.getElementById('completedTasks').textContent = stats.done;
+            document.getElementById('todoCount').textContent = stats.todo;
+            document.getElementById('doingCount').textContent = stats.doing;
+            document.getElementById('doneCount').textContent = stats.done;
+        }
+        
+        // Drag and drop handlers
+        function handleDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.taskId);
+            e.target.style.opacity = '0.5';
+        }
+        
+        function handleDragEnd(e) {
+            e.target.style.opacity = '1';
+        }
+        
+        function handleDragOver(e) {
+            e.preventDefault();
+        }
+        
+        function handleDrop(e) {
+            e.preventDefault();
+            const taskId = parseInt(e.dataTransfer.getData('text/plain'));
+            const column = e.currentTarget;
+            const newStatus = column.id.replace('Tasks', '');
+            
+            if (taskId && newStatus) {
+                moveTask(taskId, newStatus);
+            }
+        }
+
+        // Crear tarea
+        async function createTask() {
+            const title = document.getElementById('taskTitle').value.trim();
+            const description = document.getElementById('taskDesc').value.trim();
+            const priority = document.getElementById('taskPriority').value;
+            
+            if (!title) {
+                showNotification('El título es requerido', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/tasks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title,
+                        description,
+                        priority,
+                        status: 'todo',
+                        tags: []
+                    })
+                });
+
+                if (response.ok) {
+                    document.getElementById('taskTitle').value = '';
+                    document.getElementById('taskDesc').value = '';
+                    document.getElementById('taskPriority').value = 'medium';
+                    await loadTasks();
+                    showNotification('Tarea creada exitosamente', 'success');
+                } else {
+                    throw new Error('Error en la respuesta del servidor');
+                }
+            } catch (error) {
+                console.error('Error creating task:', error);
+                showNotification('Error creando tarea', 'error');
+            }
+        }
+
+        // Mover tarea
+        async function moveTask(taskId, newStatus) {
+            try {
+                const response = await fetch(`${API_BASE}/api/tasks/${taskId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (response.ok) {
+                    await loadTasks();
+                    const statusLabels = { todo: 'Por Hacer', doing: 'En Progreso', done: 'Completada' };
+                    showNotification(`Tarea movida a ${statusLabels[newStatus]}`, 'success');
+                } else {
+                    throw new Error('Error en la respuesta del servidor');
+                }
+            } catch (error) {
+                console.error('Error moving task:', error);
+                showNotification('Error moviendo tarea', 'error');
+            }
+        }
+
+        // Eliminar tarea
+        async function deleteTask(taskId) {
+            if (confirm('¿Estás seguro de que quieres eliminar esta tarea?')) {
+                try {
+                    const response = await fetch(`${API_BASE}/api/tasks/${taskId}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.ok) {
+                        await loadTasks();
+                        showNotification('Tarea eliminada', 'success');
+                    } else {
+                        throw new Error('Error en la respuesta del servidor');
+                    }
+                } catch (error) {
+                    console.error('Error deleting task:', error);
+                    showNotification('Error eliminando tarea', 'error');
+                }
+            }
+        }
+
+        // Generar retrospectiva
+        async function generateRetro() {
+            try {
+                showNotification('Generando retrospectiva...', 'info');
+                
+                const response = await fetch(`${API_BASE}/api/retrospective`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sprint_name: 'Sprint Actual' })
+                });
+
+                const result = await response.json();
+                showNotification('Retrospectiva generada exitosamente', 'success');
+                
+                // Mostrar resumen
+                showRetroSummary(result.retrospective);
+                
+                // Recargar historial si está abierto
+                if (!document.getElementById('retroModal').classList.contains('hidden')) {
+                    loadRetroHistory();
+                }
+            } catch (error) {
+                console.error('Error generating retrospective:', error);
+                showNotification('Error generando retrospectiva', 'error');
+            }
+        }
+        
+        function showRetroSummary(retro) {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-6">
+                    <div class="flex items-center mb-4">
+                        <i class="fas fa-chart-line text-purple-600 mr-3 text-xl"></i>
+                        <h3 class="text-xl font-bold text-gray-800">Retrospectiva Generada</h3>
+                    </div>
+                    <div class="mb-4">
+                        <p class="text-gray-700">${retro.executive_summary}</p>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4 mb-6">
+                        <div class="text-center p-3 bg-blue-50 rounded-lg">
+                            <div class="text-2xl font-bold text-blue-600">${retro.statistics.total_tasks}</div>
+                            <div class="text-sm text-gray-600">Total</div>
+                        </div>
+                        <div class="text-center p-3 bg-green-50 rounded-lg">
+                            <div class="text-2xl font-bold text-green-600">${retro.statistics.completed_tasks}</div>
+                            <div class="text-sm text-gray-600">Completadas</div>
+                        </div>
+                        <div class="text-center p-3 bg-purple-50 rounded-lg">
+                            <div class="text-2xl font-bold text-purple-600">${Math.round(retro.statistics.completion_rate * 100)}%</div>
+                            <div class="text-sm text-gray-600">Éxito</div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button onclick="this.closest('.fixed').remove()" class="px-4 py-2 text-gray-600 hover:text-gray-800">
+                            Cerrar
+                        </button>
+                        <button onclick="this.closest('.fixed').remove(); showRetroHistory();" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+                            Ver Historial Completo
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // Historial de retrospectivas
+        async function showRetroHistory() {
+            document.getElementById('retroModal').classList.remove('hidden');
+            await loadRetroHistory();
+        }
+
+        function closeRetroModal() {
+            document.getElementById('retroModal').classList.add('hidden');
+        }
+
+        async function loadRetroHistory() {
+            try {
+                const response = await fetch(`${API_BASE}/api/retrospectives`);
+                const retrospectives = await response.json();
+                
+                const retroList = document.getElementById('retroList');
+                
+                if (retrospectives.length === 0) {
+                    retroList.innerHTML = '<div class="text-center py-12"><i class="fas fa-history text-gray-300 text-4xl mb-4"></i><p class="text-gray-500">No hay retrospectivas generadas</p></div>';
+                    return;
+                }
+                
+                retroList.innerHTML = retrospectives.map(retro => {
+                    const stats = retro.content.statistics || {};
+                    const sections = retro.content.sections || {};
+                    const recommendations = retro.content.recommendations || [];
+                    
+                    return `
+                    <div class="bg-white border border-gray-200 rounded-xl p-6 mb-4 shadow-sm card-hover">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-800">${retro.sprint_name}</h3>
+                                <p class="text-sm text-gray-500 mt-1">${new Date(retro.created_at).toLocaleDateString('es-ES', { 
+                                    year: 'numeric', month: 'long', day: 'numeric', 
+                                    hour: '2-digit', minute: '2-digit' 
+                                })}</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">
+                                    ${Math.round((stats.completion_rate || 0) * 100)}% Éxito
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <p class="text-gray-700 leading-relaxed">${retro.content.executive_summary || 'Sin resumen'}</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                            <div class="text-center p-4 bg-blue-50 rounded-lg">
+                                <div class="text-2xl font-bold text-blue-600">${stats.total_tasks || 0}</div>
+                                <div class="text-sm text-gray-600">Total</div>
+                            </div>
+                            <div class="text-center p-4 bg-green-50 rounded-lg">
+                                <div class="text-2xl font-bold text-green-600">${stats.completed_tasks || 0}</div>
+                                <div class="text-sm text-gray-600">Completadas</div>
+                            </div>
+                            <div class="text-center p-4 bg-yellow-50 rounded-lg">
+                                <div class="text-2xl font-bold text-yellow-600">${stats.in_progress_tasks || 0}</div>
+                                <div class="text-sm text-gray-600">En Progreso</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-gray-600">${stats.todo_tasks || 0}</div>
+                                <div class="text-sm text-gray-600">Pendientes</div>
+                            </div>
+                        </div>
+                        
+                        <details class="group">
+                            <summary class="cursor-pointer text-indigo-600 hover:text-indigo-800 font-medium flex items-center">
+                                <i class="fas fa-chevron-right group-open:rotate-90 transition-transform mr-2"></i>
+                                Ver análisis detallado
+                            </summary>
+                            <div class="mt-4 space-y-4 pl-6">
+                                <div class="border-l-4 border-green-400 pl-4">
+                                    <h5 class="font-semibold text-green-700 mb-2 flex items-center">
+                                        <i class="fas fa-trophy mr-2"></i>Principales Logros
+                                    </h5>
+                                    <p class="text-gray-700 whitespace-pre-line">${sections.principales_logros || 'Sin datos'}</p>
+                                </div>
+                                <div class="border-l-4 border-red-400 pl-4">
+                                    <h5 class="font-semibold text-red-700 mb-2 flex items-center">
+                                        <i class="fas fa-exclamation-triangle mr-2"></i>Desafíos y Bloqueadores
+                                    </h5>
+                                    <p class="text-gray-700 whitespace-pre-line">${sections.desafios_y_blockers || 'Sin datos'}</p>
+                                </div>
+                                <div class="border-l-4 border-blue-400 pl-4">
+                                    <h5 class="font-semibold text-blue-700 mb-2 flex items-center">
+                                        <i class="fas fa-chart-line mr-2"></i>Áreas de Mejora
+                                    </h5>
+                                    <p class="text-gray-700 whitespace-pre-line">${sections.areas_de_mejora || 'Sin datos'}</p>
+                                </div>
+                                <div class="border-l-4 border-purple-400 pl-4">
+                                    <h5 class="font-semibold text-purple-700 mb-2 flex items-center">
+                                        <i class="fas fa-lightbulb mr-2"></i>Recomendaciones
+                                    </h5>
+                                    <ul class="text-gray-700 space-y-1">
+                                        ${recommendations.map(rec => `<li class="flex items-start"><i class="fas fa-arrow-right text-purple-500 mr-2 mt-1 text-sm"></i>${rec}</li>`).join('')}
+                                    </ul>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                    `;
+                }).join('');
+                
+            } catch (error) {
+                console.error('Error loading retrospectives:', error);
+                document.getElementById('retroList').innerHTML = '<div class="text-center py-12"><i class="fas fa-exclamation-triangle text-red-300 text-4xl mb-4"></i><p class="text-red-500">Error cargando retrospectivas</p></div>';
+            }
+        }
+
+        // Setup drag and drop
+        document.addEventListener('DOMContentLoaded', () => {
+            ['todoTasks', 'doingTasks', 'doneTasks'].forEach(id => {
+                const element = document.getElementById(id);
+                element.addEventListener('dragover', handleDragOver);
+                element.addEventListener('drop', handleDrop);
+            });
+            
+            // Cargar tareas iniciales
+            loadTasks();
+        });
+    </script>
+</body>
+</html>

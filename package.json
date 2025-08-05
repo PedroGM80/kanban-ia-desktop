@@ -1,0 +1,40 @@
+{
+  "name": "kanban-ia-desktop",
+  "version": "1.0.0",
+  "description": "Sistema de gestión de tareas con retrospectivas automáticas usando IA",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:windows": "electron-builder --win",
+    "build:linux": "electron-builder --linux",
+    "build:all": "electron-builder --win --linux",
+    "dist": "npm run build:all"
+  },
+  "build": {
+    "appId": "com.kanban-ia.desktop",
+    "productName": "Kanban IA Desktop",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!src-tauri/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "linux": {
+      "target": "deb",
+      "icon": "assets/icon.png",
+      "category": "Productivity"
+    }
+  },
+  "keywords": ["kanban", "productivity", "ai", "retrospective"],
+  "author": "Tu Nombre",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^22.0.0",
+    "electron-builder": "^24.0.0"
+  }
+}

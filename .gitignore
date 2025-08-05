@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+venv/
+__pycache__/
+*.pyc
+
+# Build outputs
+dist/
+target/
+*.exe
+*.deb
+*.msi
+*.dmg
+
+# Database
+backend/data/
+data/
+
+# Models
+models/
+llama.cpp/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env.local
+.env.production
+
+# Temporary
+*.tmp
+*.temp

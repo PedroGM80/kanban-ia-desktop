@@ -1,0 +1,25 @@
+# API Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+
+# Database
+# sqlite3 is built-in with Python
+
+# Vector Database & AI
+chromadb==0.4.18
+# sentence-transformers==2.2.2  # Comentado para evitar dependencias pesadas
+
+# HTTP Client
+requests==2.31.0
+
+# Data Processing
+# pandas==2.1.4  # Comentado para reducir dependencias
+# numpy==1.24.4   # Comentado para reducir dependencias
+
+# Utilities
+python-dotenv==1.0.0
+pydantic==2.5.0
+
+# Optional: For better performance
+# torch==2.1.0+cpu  # Uncomment if needed for sentence-transformers
+# tokenizers==0.15.0
